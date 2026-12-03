@@ -5,9 +5,9 @@
 - **Anggota**: Deliana Br Manalu, Ravi Arnan Irianto, Ezza Putra Wibawa, Devin
 - **Berkas Utama Presentasi & Dokumentasi Terbaru (UAS Korpus Penuh)**:
   - `scripts/build_notebook_15.py` (generator notebook presentasi UAS Colab end-to-end)
-  - `notebooks/15_presentasi_uas_full_dataset.ipynb` (notebook sumber, 36 sel)
-  - `colab-hasil/15_presentasi_uas_full_dataset_hasil.ipynb` (hasil eksekusi penuh 23/23 sel kode di Google Colab VM tanpa error)
-  - `assets/evaluasi_15/` (`fig_01_audit_dan_pembersihan.png`, `fig_01b_alur_proses.png`, `fig_02d_matriks_korelasi.png`, `fig_02e_feature_importance_selection.png`, `fig_02f_keadaan_dataset_setelah_seleksi.png`, `fig_02c_perbedaan_preprocessing.png`, `fig_03_cm_baseline.png`, `fig_03b_threshold_tuning_val.png`, `fig_04_cm_improved.png`, `fig_05a_lonjakan_performa_dan_fn.png`, `fig_05_komparasi_roc_pr.png`, `fig_06a_learning_curve.png`)
+  - `notebooks/15_presentasi_uas_full_dataset.ipynb` (notebook sumber, 37 sel)
+  - `colab-hasil/15_presentasi_uas_full_dataset_hasil.ipynb` (hasil eksekusi penuh 24/24 sel kode di Google Colab VM tanpa error)
+  - `assets/evaluasi_15/` (`fig_01_audit_dan_pembersihan.png`, `fig_01b_alur_proses.png`, `fig_02d_matriks_korelasi.png`, `fig_02e_feature_importance_selection.png`, `fig_02f_keadaan_dataset_setelah_seleksi.png`, `fig_02c_perbedaan_preprocessing.png`, `fig_03_cm_baseline.png`, `fig_03b_threshold_tuning_val.png`, `fig_04_cm_improved.png`, `fig_05a_lonjakan_performa_dan_fn.png`, `fig_05_komparasi_roc_pr.png`, `fig_06a_learning_curve.png`, `fig_07_kesimpulan_model_terbaik.png`)
   - `LAPORAN.md`, `LAPORAN_PROYEK_MACHINE_LEARNING_KELOMPOK_3.md`, `scripts/build_laporan_docx_standard.py`, `Laporan_Proyek_Machine_Learning_Kelompok_3.docx`
   - `ARTIKEL_PROYEK_MACHINE_LEARNING_KELOMPOK_3.md`, `scripts/build_artikel_docx.py`, `Artikel_Proyek_Machine_Learning_Kelompok_3.docx`
   - `README.md`, `SLIDE.md`, `HANDOFF.md`

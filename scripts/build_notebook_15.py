@@ -583,36 +583,16 @@ print(f"  - Logistic Regression (StandardScaler + OHE drop='first') : {dim_lr} k
 print(f"  - Random Forest       (Passthrough + OrdinalEncoder)      : {dim_rf} kolom")
 print(f"  - Gradient Boosting   (Passthrough + OHE penuh)           : {dim_gb} kolom")
 
-fig, axes = plt.subplots(1, 2, figsize=(13.8, 4.3))
+fig, ax = plt.subplots(figsize=(7.5, 4.3))
 
 prep_names = ["Logistic Regression\n(Scaler + OHE drop='first')", "Random Forest\n(Passthrough + Ordinal)", "Gradient Boosting\n(Passthrough + OHE penuh)"]
 prep_dims = [dim_lr, dim_rf, dim_gb]
-bars_p = axes[0].bar(prep_names, prep_dims, color=["#1f77b4", "#2ca02c", "#d62728"], width=0.5)
-axes[0].set_ylabel("Jumlah Dimensi Fitur Masukan Model")
-axes[0].set_title("Perbedaan Jumlah Fitur Setelah Preprocessing Tiap Model", fontweight="bold")
-axes[0].set_ylim(0, max(prep_dims) + 14)
+bars_p = ax.bar(prep_names, prep_dims, color=["#1f77b4", "#2ca02c", "#d62728"], width=0.5)
+ax.set_ylabel("Jumlah Dimensi Fitur Masukan Model")
+ax.set_title("Perbedaan Jumlah Fitur Setelah Preprocessing Tiap Model", fontweight="bold")
+ax.set_ylim(0, max(prep_dims) + 12)
 for b, d in zip(bars_p, prep_dims):
-    axes[0].text(b.get_x() + b.get_width()/2, d + 1.2, f"{d} fitur", ha="center", fontweight="bold", fontsize=10)
-
-cols_vis = ["Age", "Blood_Pressure_Systolic", "Total_Cholesterol"]
-idx_vis = [num_cols.index(c) for c in cols_vis]
-raw_vals = [X_train[c].iloc[:500].values for c in cols_vis]
-scaled_mat = prep_lr.transform(X_train.iloc[:500])[:, idx_vis]
-scaled_vals = [scaled_mat[:, j] for j in range(len(cols_vis))]
-
-bp_raw = axes[1].boxplot(raw_vals, positions=[0.82, 1.82, 2.82], widths=0.28, patch_artist=True)
-for box in bp_raw["boxes"]:
-    box.set(facecolor="#9ecae1", edgecolor="#08519c")
-ax_twin = axes[1].twinx()
-bp_scl = ax_twin.boxplot(scaled_vals, positions=[1.18, 2.18, 3.18], widths=0.28, patch_artist=True)
-for box in bp_scl["boxes"]:
-    box.set(facecolor="#fc9272", edgecolor="#cb181d")
-
-axes[1].set_xticks([1, 2, 3])
-axes[1].set_xticklabels(["Age", "TD Sistolik", "Total Cholesterol"])
-axes[1].set_title("Perbandingan Skala Numerik: Asli (Biru, RF/GB) vs Z-Score (Merah, LogReg)", fontweight="bold", fontsize=9.8)
-axes[1].set_ylabel("Skala Klinis Asli (RF & GB)", color="#08519c")
-ax_twin.set_ylabel("Skala StandardScaler Z-Score (LogReg)", color="#cb181d")
+    ax.text(b.get_x() + b.get_width()/2, d + 1.2, f"{d} fitur", ha="center", fontweight="bold", fontsize=10)
 
 plt.tight_layout()
 plt.savefig(ASSET_DIR / "fig_02c_perbedaan_preprocessing.png", dpi=150, bbox_inches="tight")
@@ -649,6 +629,21 @@ Ketiga model dilatih pada dataset hasil seleksi fitur menggunakan parameter bawa
         "FN": int(fn),
         "TN": int(tn),
     }
+
+
+def plot_cm_heatmap(cm, ax, cmap, title, title_fontsize=10.5):
+    # Tampilkan heatmap confusion matrix 2x2 dengan keterangan TN, FP, FN, TP
+    tags = [["TN", "FP"], ["FN", "TP"]]
+    annot = np.array([[f"{tags[r][c]}\n{cm[r, c]}" for c in range(2)] for r in range(2)])
+    sns.heatmap(
+        cm, annot=annot, fmt="", cmap=cmap, cbar=False, ax=ax,
+        xticklabels=["Non-High (0)", "High Risk (1)"],
+        yticklabels=["Non-High (0)", "High Risk (1)"],
+        annot_kws={"size": 11.5, "weight": "bold"},
+    )
+    ax.set_title(title, fontsize=title_fontsize, fontweight="bold")
+    ax.set_xlabel("Prediksi Model")
+    ax.set_ylabel("Kondisi Aktual")
 
 baseline_models = {
     "Logistic Regression": Pipeline([
@@ -695,15 +690,11 @@ for idx, name in enumerate(baseline_models.keys()):
     cm = confusion_matrix(y_test, preds)
     rec = recall_score(y_test, preds)
     f1 = f1_score(y_test, preds)
-    sns.heatmap(
-        cm, annot=True, fmt="d", cmap="Oranges", cbar=False, ax=axes[idx],
-        xticklabels=["Non-High (0)", "High Risk (1)"],
-        yticklabels=["Non-High (0)", "High Risk (1)"],
-        annot_kws={"size": 12, "weight": "bold"},
+    plot_cm_heatmap(
+        cm, axes[idx], "Oranges",
+        f"{name} (Baseline, t=0.50)\nRecall: {rec*100:.1f}% | F1: {f1:.3f}",
+        title_fontsize=11,
     )
-    axes[idx].set_title(f"{name} (Baseline, t=0.50)\nRecall: {rec*100:.1f}% | F1: {f1:.3f}", fontweight="bold")
-    axes[idx].set_xlabel("Prediksi Model")
-    axes[idx].set_ylabel("Kondisi Aktual")
 
 plt.tight_layout()
 plt.savefig(ASSET_DIR / "fig_03_cm_baseline.png", dpi=150, bbox_inches="tight")
@@ -899,18 +890,11 @@ for idx, name in enumerate(imp_list):
     rec_i = recall_score(y_test, preds_i)
     prec_i = precision_score(y_test, preds_i)
     f1_i = f1_score(y_test, preds_i)
-    sns.heatmap(
-        cm_i, annot=True, fmt="d", cmap="Blues", cbar=False, ax=ax,
-        xticklabels=["Non-High (0)", "High Risk (1)"],
-        yticklabels=["Non-High (0)", "High Risk (1)"],
-        annot_kws={"size": 12, "weight": "bold"},
-    )
-    ax.set_title(
+    plot_cm_heatmap(
+        cm_i, ax, "Blues",
         f"{name} (Improved, t={t_opt:.2f})\nRecall: {rec_i*100:.1f}% | Presisi: {prec_i*100:.1f}% | F1: {f1_i:.3f}",
-        fontsize=10.5, fontweight="bold"
+        title_fontsize=10.5,
     )
-    ax.set_xlabel("Prediksi Model")
-    ax.set_ylabel("Kondisi Aktual")
 
 plt.suptitle("Confusion Matrix Semua Model Setelah Improvement (Test Set: 5.691 Pasien)", fontsize=12.5, fontweight="bold", y=1.01)
 plt.tight_layout()
@@ -1205,11 +1189,108 @@ print(f"Ringkasan hasil lengkap tersimpan di: {out_json.resolve()}")"""
         nbf.v4.new_markdown_cell(
             """## 11. Kesimpulan Presentasi UAS
 
-1. **Pembersihan Korpus Penuh**: Dari 50.000 baris mentah, penghapusan 12.060 baris kosong (`dropna`) dan pemeriksaan 0 duplikasi menghasilkan **37.940 pasien bersih** (bebas 4 kolom *target leakage*).
-2. **Seleksi Fitur Berbasis *Feature Importance* di Awal Pipeline**: Evaluasi pada Data Latih menyaring **26 fitur klinis dengan kontribusi >= 0,5%** (membuang 9 fitur kontribusi sangat kecil seperti `Country`, `Work_Type`, `Gender`, `Heart_Rate`, dll.), memangkas dimensi masukan Gradient Boosting dari 88 menjadi 48 kolom.
-3. **Perlakuan Preprocessing Berbeda & Dampak Improvement**:
-   - Seluruh model mengalami peningkatan tajam setelah *Hyperparameter Tuning* dan *Threshold Tuning*: penurunan drastis *False Negative* di ketiga model.
-   - **Gradient Boosting Improved** (`n_estimators=400, lr=0.08, max_depth=4, subsample=0.8`) mencapai performa puncak **ROC-AUC > 0,99**, **Recall > 88%**, dan **F1-Score > 0,90** pada data uji independen dengan validasi konsisten di 5-Fold Stratified CV dan Bootstrap 95% CI."""
+1. **Pembersihan Korpus Penuh & Eliminasi *Target Leakage***: Dari 50.000 baris mentah, penghapusan 12.060 baris kosong (`dropna`) dan pemeriksaan 0 duplikasi menghasilkan **37.940 pasien bersih** (prevalensi *High Risk* 24,23%), setelah membuang 4 kolom *target leakage* (`Stroke_Risk_Score` terbukti terpisah mutlak `2-34 / 35-64 / 65-100`).
+2. **Seleksi 26 Fitur & Preprocessing Spesifik Model**: Evaluasi *Feature Importance* pada Data Latih menyaring **26 fitur klinis dengan kontribusi >= 0,5%** (membuang 9 fitur kontribusi rendah), menghasilkan dimensi masukan spesifik: **Random Forest** (`26` kolom), **Logistic Regression** (`33` kolom), dan **Gradient Boosting** (`48` kolom).
+3. **Model Terbaik: Gradient Boosting Improved (`t = 0,46`)**:
+   - Pada Test Set (5.691 pasien), **Gradient Boosting Improved** (`n_estimators=400, lr=0.08, max_depth=4, subsample=0.8`) unggul di semua metrik: **ROC-AUC 0,9906**, **PR-AUC 0,9741**, **Akurasi 95,36%**, **Recall 88,47%**, **Presisi 92,08%**, dan **F1-Score 0,9024**.
+   - *Hyperparameter* dan *threshold tuning* memangkas pasien *High Risk* yang terlewat (*False Negative*) dari **469 menjadi 159 pasien (-66,1%)**, serta terbukti stabil di 5-Fold Stratified CV (**ROC-AUC 0,9917 +/- 0,0005**, **F1 0,9060 +/- 0,0030**) dan Bootstrap 95% CI (**0,9888 - 0,9922**).
+4. **Batasan Penggunaan**: Model ini berperan sebagai alat bantu skrining awal risiko stroke berbasis biomarker, bukan pengganti diagnosis medis oleh dokter."""
+        )
+    )
+
+    cells.append(
+        nbf.v4.new_code_cell(
+            r"""# Ringkasan Visual Penutup: Peringkat Model Akhir & Kartu Profil Model Terbaik
+from matplotlib.patches import FancyBboxPatch
+
+df_rank = df_improved.sort_values("F1_Score", ascending=True).reset_index(drop=True)
+best_row = df_improved.loc[df_improved["Model"] == best_model_name].iloc[0]
+base_best_row = df_baseline.loc[df_baseline["Model"] == best_model_name].iloc[0]
+cv_best_row = df_cv.loc[df_cv["Model"] == best_model_name].iloc[0]
+boot_auc_row = boot_table.loc[boot_table["Metrik"] == "ROC-AUC"].iloc[0]
+
+fn_base_best = int(base_best_row["FN"])
+fn_imp_best = int(best_row["FN"])
+fn_drop_pct = (fn_base_best - fn_imp_best) / fn_base_best * 100.0
+f1_gain = float(best_row["F1_Score"]) - float(base_best_row["F1_Score"])
+top5_list = df_fs_imp["Fitur"].head(5).tolist()
+top5_feats = f"{', '.join(top5_list[:3])},\n{', '.join(top5_list[3:])}"
+
+fig, axes = plt.subplots(1, 2, figsize=(15.2, 5.5), gridspec_kw={"width_ratios": [1.12, 1.05]})
+
+y_pos = np.arange(len(df_rank))
+h = 0.21
+metrics_plot = [
+    ("ROC_AUC", "ROC-AUC", "#1f77b4", 1.5 * h),
+    ("Presisi", "Presisi", "#2ca02c", 0.5 * h),
+    ("Recall", "Recall", "#ff7f0e", -0.5 * h),
+    ("F1_Score", "F1-Score", "#d62728", -1.5 * h),
+]
+
+best_idx = df_rank.index[df_rank["Model"] == best_model_name][0]
+axes[0].axhspan(best_idx - 0.45, best_idx + 0.45, color="#fff3cd", alpha=0.75, zorder=0)
+
+for col_m, lbl_m, clr_m, offset in metrics_plot:
+    vals_m = df_rank[col_m].to_numpy()
+    bars = axes[0].barh(y_pos + offset, vals_m, height=h, color=clr_m, label=lbl_m, zorder=3)
+    for bar, v in zip(bars, vals_m):
+        axes[0].text(v + 0.008, bar.get_y() + bar.get_height() / 2, f"{v:.3f}", va="center", fontsize=8.2, fontweight="bold")
+
+y_labels = [
+    f"{m}\n[MODEL TERBAIK]" if m == best_model_name else m
+    for m in df_rank["Model"]
+]
+axes[0].set_yticks(y_pos)
+axes[0].set_yticklabels(y_labels, fontsize=9.5, fontweight="bold")
+axes[0].set_xlim(0.70, 1.09)
+axes[0].set_xlabel("Skor Evaluasi pada Test Set (5.691 Pasien)")
+axes[0].set_title("Perbandingan Skor Akhir Semua Model Improved", fontweight="bold", fontsize=11)
+axes[0].legend(loc="lower right", ncol=2, fontsize=8.5, frameon=True)
+axes[0].grid(axis="x", linestyle=":", alpha=0.6)
+
+axes[1].axis("off")
+card = FancyBboxPatch(
+    (0.02, 0.03), 0.96, 0.93,
+    boxstyle="round,pad=0.02,rounding_size=0.03",
+    facecolor="#f8fafc", edgecolor="#1e3a8a", linewidth=1.8,
+    transform=axes[1].transAxes,
+)
+axes[1].add_patch(card)
+
+axes[1].text(
+    0.50, 0.90, f"MODEL TERBAIK: {best_model_name.upper()} (t = {best_t:.2f})",
+    ha="center", va="center", fontsize=11, fontweight="bold", color="#1e3a8a",
+    transform=axes[1].transAxes,
+)
+axes[1].plot([0.06, 0.94], [0.84, 0.84], color="#cbd5e1", lw=1.2, transform=axes[1].transAxes)
+
+summary_lines = [
+    ("Data & Fitur", f"{len(df_clean):,} pasien | {len(selected_feats)} fitur (GB: {dim_gb} kol)"),
+    ("ROC-AUC / PR-AUC", f"{best_row['ROC_AUC']:.4f}  /  {best_row['PR_AUC']:.4f} (Test Set)"),
+    ("Akurasi / F1-Score", f"{best_row['Akurasi']*100:.2f}%  /  {best_row['F1_Score']:.4f}"),
+    ("Recall / Presisi", f"{best_row['Recall']*100:.2f}%  /  {best_row['Presisi']*100:.2f}%"),
+    ("Penurunan FN", f"{fn_base_best} -> {fn_imp_best} terlewat (-{fn_drop_pct:.1f}%)"),
+    ("Kenaikan F1", f"{base_best_row['F1_Score']:.4f} -> {best_row['F1_Score']:.4f} (+{f1_gain:.4f})"),
+    ("5-Fold Stratified CV", f"AUC {cv_best_row['ROC_AUC']} | F1 {cv_best_row['F1_Score']}"),
+    ("Bootstrap 95% CI", f"ROC-AUC [{boot_auc_row['CI_95_Bawah']:.4f} - {boot_auc_row['CI_95_Atas']:.4f}]"),
+    ("Top 5 Fitur", top5_feats),
+]
+
+y_cursor = 0.80
+for label_k, val_k in summary_lines:
+    axes[1].text(0.05, y_cursor, f"{label_k}:", ha="left", va="top", fontsize=8.8, fontweight="bold", color="#334155", transform=axes[1].transAxes)
+    axes[1].text(0.36, y_cursor, val_k, ha="left", va="top", fontsize=8.5, color="#0f172a", transform=axes[1].transAxes)
+    y_cursor -= 0.081
+
+axes[1].text(
+    0.50, 0.06, "Catatan: Alat bantu skrining awal, bukan pengganti diagnosis dokter.",
+    ha="center", va="center", fontsize=8.4, style="italic", color="#475569",
+    transform=axes[1].transAxes,
+)
+
+plt.tight_layout()
+plt.savefig(ASSET_DIR / "fig_07_kesimpulan_model_terbaik.png", dpi=150, bbox_inches="tight")
+plt.show()"""
         )
     )
 
